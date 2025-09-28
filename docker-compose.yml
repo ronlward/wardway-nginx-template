@@ -1,0 +1,28 @@
+version: "3.9"
+
+services:
+  nginx:
+    build: ./nginx
+    container_name: reseller_nginx
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./nginx/conf.d:/etc/nginx/conf.d
+      - ./nginx/html:/usr/share/nginx/html
+      - ./nginx/certs:/etc/letsencrypt
+    restart: unless-stopped
+
+  certbot:
+    image: certbot/certbot
+    container_name: certbot
+    volumes:
+      - ./nginx/certs:/etc/letsencrypt
+      - ./nginx/conf.d:/etc/nginx/conf.d
+      - ./nginx/html:/usr/share/nginx/html
+    entrypoint: /bin/sh -c
+    command: >
+      "trap exit TERM; while :; do
+        certbot renew --webroot -w /usr/share/nginx/html;
+        sleep 12h;
+      done"
